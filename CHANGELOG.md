@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.6] - 2026-12-02
+
+### Added
+
+- Live run link in remote job (port from mobile)
+- Sync push mirrors before dispatch
+- Run Renovate on GitHub-hosted runners
+- Run checks on GitHub-hosted runners with local fallback
+- Expose artworkBlurhash next to artwork in response schemas
+
+### Maintenance
+
+- Update  dependencies
+- Run full verification once as a dedicated final task
+- Drop push_mirrors-sync step
+- Extend CI wait window for hosted runner queue
+- Fix workflow tool
+- Use real MCP names in researcher example
+- Remove dead exa/kagi MCP references
+- Group ci/chore commits under maintenance in bump-version
+
 ## [0.23.4] - 2026-11-04
 
 ## [0.23.3] - 2026-11-03
@@ -292,6 +313,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VPS deployment script (systemd service, Traefik labels, Docker buildx)
 - Version bump script for package.json and openAPI.yaml
 
+[0.23.6]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.6
 [0.23.4]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.4
 [0.23.3]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.3
 [0.23.2]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.2
