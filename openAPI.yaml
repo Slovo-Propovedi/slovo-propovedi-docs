@@ -1115,6 +1115,21 @@ paths:
         "204":
           description: Исключение удалено
   /covers:
+    get:
+      tags:
+        - Covers
+      operationId: CoversController_findAll
+      summary: Список обложек
+      description: "Список всех обложек."
+      responses:
+        "200":
+          description: Список обложек
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoverDto"
     post:
       tags:
         - Covers
@@ -1142,6 +1157,28 @@ paths:
                 $ref: "#/components/schemas/CoverDto"
       security:
         - bearer: []
+  /covers/by-file/{fileName}:
+    get:
+      tags:
+        - Covers
+      operationId: CoversController_findByFileName
+      summary: Получить обложку по имени файла
+      description: "Возвращает обложку по имени файла в bucket `files`; 404, если обложка для файла ещё не создана."
+      parameters:
+        - name: fileName
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Обложка
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDto"
+        "404":
+          description: Обложка для файла не создана
   /covers/{id}:
     get:
       tags:
@@ -1168,8 +1205,8 @@ paths:
       tags:
         - Covers
       operationId: CoversController_update
-      summary: Сохранить цвета обложки
-      description: "Сохраняет цвета обложки — вручную исправленные или принятые после пересчёта."
+      summary: Сохранить цвета, BlurHash и изображение обложки
+      description: "Сохраняет цвета и BlurHash обложки — вручную исправленные или принятые после пересчёта. Переданный `fileName` заменяет изображение: сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и сохраняет их, после чего применяет явно переданные значения. Отсутствующее поле не меняется."
       parameters:
         - name: id
           required: true
@@ -1185,7 +1222,7 @@ paths:
               $ref: "#/components/schemas/UpdateCoverDto"
       responses:
         "200":
-          description: Цвета обложки сохранены
+          description: Обложка сохранена
           content:
             application/json:
               schema:
@@ -1198,7 +1235,7 @@ paths:
         - Covers
       operationId: CoversController_recalculate
       summary: Пересчитать цвета и BlurHash обложки
-      description: "Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 3×2); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет цвета отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам)."
+      description: "Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 3×2); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет принятые цвета вместе с BlurHash отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам)."
       parameters:
         - name: id
           required: true
@@ -1271,7 +1308,7 @@ components:
           description: "Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан."
         blurhash:
           type: [string, 'null']
-          description: "BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер."
+          description: "BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер."
         createdAt:
           type: string
           format: date-time
@@ -1304,7 +1341,7 @@ components:
     BlurhashComponentsDto:
       type: object
       additionalProperties: false
-      description: "Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y). Если объект не передан, используются 3×2."
+      description: "Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y) и режим интерполяции (linear). Если объект не передан, используются 3×2 и линейная интерполяция."
       properties:
         x:
           type: integer
@@ -1318,6 +1355,10 @@ components:
           maximum: 9
           default: 2
           description: Количество компонентов по вертикали.
+        linear:
+          type: boolean
+          default: true
+          description: "Линейная интерполяция при кодировании BlurHash. По умолчанию true (более плавный, размытый результат)."
       required:
         - x
         - y
@@ -1325,6 +1366,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        fileName:
+          type: string
+          description: "Смена изображения обложки: имя объекта в bucket `files`, ранее загруженного через POST /files. При передаче сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и СОХРАНЯЕТ их; явно переданные цвета применяются после пересчёта."
         primaryColor:
           type: [string, 'null']
           pattern: "^#[0-9a-fA-F]{6}$"
@@ -1333,6 +1377,11 @@ components:
           type: [string, 'null']
           pattern: "^#[0-9a-fA-F]{6}$"
           description: "Цвет нижней полосы обложки (hex `#RRGGBB`); null сбрасывает значение."
+        blurhash:
+          type: string
+          minLength: 6
+          maxLength: 90
+          description: "BlurHash обложки (base83), вычисленный клиентом через пересчёт; сохраняется как есть. Отсутствие поля — значение не меняется."
     FileMetadataDto:
       type: object
       properties:
