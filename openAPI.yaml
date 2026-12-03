@@ -1146,6 +1146,17 @@ paths:
             type: integer
             minimum: 0
             default: 0
+        - name: sortBy
+          required: false
+          in: query
+          description: "Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z; `uploadedAt` — по дате загрузки файла, новые сверху (по умолчанию); `id` — по uuid обложки (убывание, новые uuidv7 первыми)."
+          schema:
+            type: string
+            enum:
+              - name
+              - uploadedAt
+              - id
+            default: uploadedAt
       responses:
         "200":
           description: Список обложек
@@ -1359,6 +1370,10 @@ components:
         blurhash:
           type: [string, 'null']
           description: "BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер."
+        fileUploadedAt:
+          type: [string, 'null']
+          format: date-time
+          description: "Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции)."
         createdAt:
           type: string
           format: date-time
@@ -1371,6 +1386,7 @@ components:
         - primaryColor
         - bottomColor
         - blurhash
+        - fileUploadedAt
         - createdAt
     CreateCoverDto:
       type: object
