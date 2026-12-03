@@ -1121,15 +1121,38 @@ paths:
       operationId: CoversController_findAll
       summary: Список обложек
       description: "Список всех обложек."
+      parameters:
+        - name: query
+          required: false
+          in: query
+          description: "Поиск по обложкам: регистронезависимое частичное совпадение по названию (label) или имени файла (fileName). Без параметра возвращаются все обложки."
+          schema:
+            type: string
+            maxLength: 100
+        - name: limit
+          required: false
+          in: query
+          description: "Сколько обложек вернуть за раз (страница бесконечной прокрутки)"
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+        - name: offset
+          required: false
+          in: query
+          description: "Смещение от начала списка"
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
       responses:
         "200":
           description: Список обложек
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/CoverDto"
+                $ref: "#/components/schemas/CoversListDto"
     post:
       tags:
         - Covers
@@ -1285,6 +1308,30 @@ components:
       required:
         - fileName
         - fileUrl
+    CoversListDto:
+      type: object
+      additionalProperties: false
+      description: "Страница списка обложек для бесконечной прокрутки; total позволяет вычислить конец списка."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoverDto"
+        total:
+          type: integer
+          format: int64
+          description: "Общее число обложек, удовлетворяющих запросу (с учётом query)."
+        limit:
+          type: integer
+          description: "Применённый размер страницы."
+        offset:
+          type: integer
+          description: "Применённое смещение."
+      required:
+        - items
+        - total
+        - limit
+        - offset
     CoverDto:
       type: object
       additionalProperties: false
@@ -1298,6 +1345,9 @@ components:
         fileUrl:
           type: string
           description: "Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`."
+        label:
+          type: [string, 'null']
+          description: "Название обложки для поиска в админке; fileName не меняется. null, если название не задано."
         primaryColor:
           type: [string, 'null']
           pattern: "^#[0-9a-fA-F]{6}$"
@@ -1317,6 +1367,7 @@ components:
         - id
         - fileName
         - fileUrl
+        - label
         - primaryColor
         - bottomColor
         - blurhash
@@ -1328,6 +1379,10 @@ components:
         fileName:
           type: string
           description: "Имя объекта в bucket `files`, ранее загруженного через `POST /files`."
+        label:
+          type: string
+          maxLength: 100
+          description: "Название обложки при создании; можно не передавать."
         blurhashComponents:
           $ref: "#/components/schemas/BlurhashComponentsDto"
       required:
@@ -1369,6 +1424,10 @@ components:
         fileName:
           type: string
           description: "Смена изображения обложки: имя объекта в bucket `files`, ранее загруженного через POST /files. При передаче сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и СОХРАНЯЕТ их; явно переданные цвета применяются после пересчёта."
+        label:
+          type: [string, 'null']
+          maxLength: 100
+          description: "Название обложки; null сбрасывает значение."
         primaryColor:
           type: [string, 'null']
           pattern: "^#[0-9a-fA-F]{6}$"
