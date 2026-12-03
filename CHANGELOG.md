@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-03
+
+### Added
+
+- Add covers contract with server-computed colors and blurhash
+
+### Maintenance
+
+- Bump forgejo runner to ubuntu-26.04
+
 ## [0.23.6] - 2026-12-02
 
 ### Added
@@ -313,6 +323,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VPS deployment script (systemd service, Traefik labels, Docker buildx)
 - Version bump script for package.json and openAPI.yaml
 
+[0.24.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.0
 [0.23.6]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.6
 [0.23.4]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.4
 [0.23.3]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.23.3
