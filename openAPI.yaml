@@ -15,6 +15,8 @@ tags:
     description: Аутентификация пользователей
   - name: Files
     description: Загрузка и получение файлов через MinIO
+  - name: Covers
+    description: Обложки — запись цвета и связей
   - name: Sermons
     description: Управление проповедями
   - name: Sections
@@ -1112,6 +1114,113 @@ paths:
       responses:
         "204":
           description: Исключение удалено
+  /covers:
+    post:
+      tags:
+        - Covers
+      operationId: CoversController_create
+      summary: Создать обложку
+      description: "Запись создаётся автоматически при выборе файла: сервер сразу вычисляет оба цвета — цвет нижней полосы миниатюры и основной цвет целого изображения (с учётом брендовой метки). Если обложка с таким fileName уже существует, возвращается существующая запись (200) — повторное использование картинки не создаёт дубликат. Параметры генерации BlurHash (`blurhashComponents`) клиент передаёт сам и запоминает последние использованные настройки."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCoverDto"
+      responses:
+        "201":
+          description: Обложка создана
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDto"
+        "200":
+          description: Обложка с таким fileName уже существует — возвращена существующая запись
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDto"
+      security:
+        - bearer: []
+  /covers/{id}:
+    get:
+      tags:
+        - Covers
+      operationId: CoversController_findOne
+      summary: Получить обложку по ID
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Обложка
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDto"
+        "404":
+          description: Обложка не найдена
+    patch:
+      tags:
+        - Covers
+      operationId: CoversController_update
+      summary: Сохранить цвета обложки
+      description: "Сохраняет цвета обложки — вручную исправленные или принятые после пересчёта."
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCoverDto"
+      responses:
+        "200":
+          description: Цвета обложки сохранены
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDto"
+      security:
+        - bearer: []
+  /covers/{id}/recalculate:
+    post:
+      tags:
+        - Covers
+      operationId: CoversController_recalculate
+      summary: Пересчитать цвета и BlurHash обложки
+      description: "Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 4×3); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет цвета отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам)."
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecalculateCoverDto"
+      responses:
+        "200":
+          description: Пересчитанные цвета (не сохранены)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDto"
+      security:
+        - bearer: []
 components:
   securitySchemes:
     bearer:
@@ -1139,6 +1248,91 @@ components:
       required:
         - fileName
         - fileUrl
+    CoverDto:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+          description: Имя объекта в bucket `files` (MinIO).
+        fileUrl:
+          type: string
+          description: "Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`."
+        primaryColor:
+          type: [string, 'null']
+          pattern: "^#[0-9a-fA-F]{6}$"
+          description: "Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан."
+        bottomColor:
+          type: [string, 'null']
+          pattern: "^#[0-9a-fA-F]{6}$"
+          description: "Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан."
+        blurhash:
+          type: [string, 'null']
+          description: "BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 4×3), визуальный результат клиент получает через собственный декодер."
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата создания записи обложки
+      required:
+        - id
+        - fileName
+        - fileUrl
+        - primaryColor
+        - bottomColor
+        - blurhash
+        - createdAt
+    CreateCoverDto:
+      type: object
+      additionalProperties: false
+      properties:
+        fileName:
+          type: string
+          description: "Имя объекта в bucket `files`, ранее загруженного через `POST /files`."
+        blurhashComponents:
+          $ref: "#/components/schemas/BlurhashComponentsDto"
+      required:
+        - fileName
+    RecalculateCoverDto:
+      type: object
+      additionalProperties: false
+      properties:
+        blurhashComponents:
+          $ref: "#/components/schemas/BlurhashComponentsDto"
+    BlurhashComponentsDto:
+      type: object
+      additionalProperties: false
+      description: "Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y). Если объект не передан, используются 4×3."
+      properties:
+        x:
+          type: integer
+          minimum: 1
+          maximum: 9
+          default: 4
+          description: Количество компонентов по горизонтали.
+        y:
+          type: integer
+          minimum: 1
+          maximum: 9
+          default: 3
+          description: Количество компонентов по вертикали.
+      required:
+        - x
+        - y
+    UpdateCoverDto:
+      type: object
+      additionalProperties: false
+      properties:
+        primaryColor:
+          type: [string, 'null']
+          pattern: "^#[0-9a-fA-F]{6}$"
+          description: "Основной цвет изображения (hex `#RRGGBB`); null сбрасывает значение."
+        bottomColor:
+          type: [string, 'null']
+          pattern: "^#[0-9a-fA-F]{6}$"
+          description: "Цвет нижней полосы обложки (hex `#RRGGBB`); null сбрасывает значение."
     FileMetadataDto:
       type: object
       properties:
@@ -1347,6 +1541,11 @@ components:
         artworkBlurhash:
           type: [string, 'null']
           description: BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+        cover:
+          oneOf:
+            - $ref: "#/components/schemas/CoverDto"
+            - type: 'null'
+          description: "Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена."
         # Position of this playlist within the section that references it.
         position:
           type: integer
@@ -1363,6 +1562,7 @@ components:
         - title
         - description
         - artwork
+        - cover
         - sections
         - sermons
         - position
@@ -1389,6 +1589,11 @@ components:
         artworkBlurhash:
           type: [string, 'null']
           description: BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+        cover:
+          oneOf:
+            - $ref: "#/components/schemas/CoverDto"
+            - type: 'null'
+          description: "Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена."
         book:
           type: [string, 'null']
         chapter:
@@ -1437,6 +1642,7 @@ components:
         - youtubeUrl
         - artist
         - artwork
+        - cover
         - book
         - chapter
         - verse
@@ -1465,6 +1671,11 @@ components:
         artworkBlurhash:
           type: [string, 'null']
           description: BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+        cover:
+          oneOf:
+            - $ref: "#/components/schemas/CoverDto"
+            - type: 'null'
+          description: "Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена."
         book:
           type: [string, 'null']
         chapter:
@@ -1521,6 +1732,7 @@ components:
         - youtubeUrl
         - artist
         - artwork
+        - cover
         - book
         - chapter
         - verse
@@ -1541,6 +1753,11 @@ components:
         artworkBlurhash:
           type: [string, 'null']
           description: BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+        cover:
+          oneOf:
+            - $ref: "#/components/schemas/CoverDto"
+            - type: 'null'
+          description: "Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена."
         sections:
           type: array
           items:
@@ -1558,6 +1775,7 @@ components:
         - title
         - description
         - artwork
+        - cover
         - sections
         - sermons
         - createdAt
@@ -1648,6 +1866,10 @@ components:
           maxLength: 2048
           pattern: "^(https?://.*)?$"
           description: Пустая строка или http(s)-ссылка на обложку — прочие схемы (`javascript:`, `data:`) отклоняются.
+        coverId:
+          type: [string, 'null']
+          format: uuid
+          description: "ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork."
         sermonsIds:
           type: array
           maxItems: 1000
@@ -1689,6 +1911,10 @@ components:
           maxLength: 2048
           pattern: "^(https?://.*)?$"
           description: Пустая строка или http(s)-ссылка на обложку — прочие схемы (`javascript:`, `data:`) отклоняются.
+        coverId:
+          type: [string, 'null']
+          format: uuid
+          description: "ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork."
         sermonsIds:
           type: array
           maxItems: 1000
@@ -1778,6 +2004,10 @@ components:
           maxLength: 2048
           pattern: "^(https?://.*)?$"
           description: Пустая строка или http(s)-ссылка на обложку — прочие схемы (`javascript:`, `data:`) отклоняются.
+        coverId:
+          type: [string, 'null']
+          format: uuid
+          description: "ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork."
         book:
           type: [string, 'null']
           maxLength: 100
@@ -1890,6 +2120,10 @@ components:
           maxLength: 2048
           pattern: "^(https?://.*)?$"
           description: Пустая строка или http(s)-ссылка на обложку — прочие схемы (`javascript:`, `data:`) отклоняются.
+        coverId:
+          type: [string, 'null']
+          format: uuid
+          description: "ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork."
         book:
           type: [string, 'null']
           maxLength: 100
