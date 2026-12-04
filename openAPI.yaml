@@ -1149,7 +1149,7 @@ paths:
         - name: sortBy
           required: false
           in: query
-          description: "Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z; `uploadedAt` — по дате загрузки файла, новые сверху (по умолчанию); `id` — по uuid обложки (убывание, новые uuidv7 первыми)."
+          description: "Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z по умолчанию; `uploadedAt` — по дате загрузки файла, новые сверху по умолчанию (значение по умолчанию для всего списка); `id` — по uuid обложки, убывание по умолчанию (новые uuidv7 первыми). Направление по умолчанию переопределяется параметром `order`."
           schema:
             type: string
             enum:
@@ -1157,6 +1157,15 @@ paths:
               - uploadedAt
               - id
             default: uploadedAt
+        - name: order
+          required: false
+          in: query
+          description: "Направление сортировки. Если не задано, используется направление по умолчанию для выбранного `sortBy`: `name` — asc, `uploadedAt` — desc, `id` — desc."
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
       responses:
         "200":
           description: Список обложек
