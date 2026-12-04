@@ -1383,6 +1383,14 @@ components:
           type: [string, 'null']
           format: date-time
           description: "Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции)."
+        imageWidth:
+          type: [integer, 'null']
+          format: int32
+          description: "Ширина оригинального изображения в пикселях; null, если не определены (старые записи до миграции). Placeholder, декодированный из blurhash, выводится в этом соотношении сторон через contentFit cover с центрированием — пиксель-в-пиксель совпадает с реальной обложкой."
+        imageHeight:
+          type: [integer, 'null']
+          format: int32
+          description: "Высота оригинального изображения в пикселях; null, если не определены (старые записи до миграции). Placeholder, декодированный из blurhash, выводится в этом соотношении сторон через contentFit cover с центрированием — пиксель-в-пиксель совпадает с реальной обложкой."
         createdAt:
           type: string
           format: date-time
@@ -1396,6 +1404,8 @@ components:
         - bottomColor
         - blurhash
         - fileUploadedAt
+        - imageWidth
+        - imageHeight
         - createdAt
     CreateCoverDto:
       type: object
