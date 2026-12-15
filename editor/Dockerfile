@@ -11,7 +11,7 @@ FROM swaggerapi/swagger-editor:v5.11.3 AS editor-assets
 # ---------------------------------------------------------------------------
 # Stage 2: save-proxy + patched editor SPA
 # ---------------------------------------------------------------------------
-FROM node:22-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
