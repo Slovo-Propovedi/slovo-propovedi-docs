@@ -5,7 +5,7 @@
 # ---------------------------------------------------------------------------
 FROM node:24-alpine AS swagger-ui-build
 
-ARG SWAGGER_UI_VERSION=5.34.1
+ARG SWAGGER_UI_VERSION=5.36.0
 
 WORKDIR /build
 
