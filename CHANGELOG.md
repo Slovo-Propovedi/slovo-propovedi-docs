@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.7] - 2026-12-15
+
+### Fixed
+
+- Update dependency express to v5
+
+### Maintenance
+
+- Update dependency node-notifier to v12
+- Update dependency node to v26
+- Update dependency detect-terminal to v3
+- Update actions/setup-node action to v7
+- Update actions/checkout action to v7
+- Update swaggerapi/swagger-editor docker tag to v5.11.3
+- Update dependency swagger-ui-dist to v5.36.0
+- Update dependency js-yaml to v5.6.0
+
 ## [0.24.6] - 2026-12-04
 
 ### Maintenance
@@ -359,6 +376,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VPS deployment script (systemd service, Traefik labels, Docker buildx)
 - Version bump script for package.json and openAPI.yaml
 
+[0.24.7]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.7
 [0.24.6]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.6
 [0.24.5]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.5
 [0.24.4]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.4
