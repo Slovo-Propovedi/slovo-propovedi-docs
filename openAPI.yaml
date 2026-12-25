@@ -1725,6 +1725,10 @@ components:
           type: [string, 'null']
         youtubeUrl:
           type: [string, 'null']
+        duration:
+          type: [integer, 'null']
+          format: int32
+          description: "Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна."
         artist:
           type: string
         artwork:
@@ -1789,6 +1793,7 @@ components:
         - book
         - chapter
         - verse
+        - duration
         - playlists
         - createdAt
     PlaylistSermon:
@@ -1807,6 +1812,10 @@ components:
           type: [string, 'null']
         youtubeUrl:
           type: [string, 'null']
+        duration:
+          type: [integer, 'null']
+          format: int32
+          description: "Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна."
         artist:
           type: string
         artwork:
@@ -1879,6 +1888,7 @@ components:
         - book
         - chapter
         - verse
+        - duration
         - position
         - playlists
     PlaylistEntity:
@@ -2139,6 +2149,10 @@ components:
           maxLength: 2048
           pattern: "^https?://.+$"
           description: Только http(s)-ссылки — схемы `javascript:`/`data:` отклоняются (защита от XSS).
+        duration:
+          type: [integer, 'null']
+          minimum: 0
+          description: "Длительность аудиозаписи в секундах; null — неизвестна."
         artist:
           type: string
           maxLength: 200
@@ -2255,6 +2269,10 @@ components:
           maxLength: 2048
           pattern: "^https?://.+$"
           description: Только http(s)-ссылки — схемы `javascript:`/`data:` отклоняются (защита от XSS).
+        duration:
+          type: [integer, 'null']
+          minimum: 0
+          description: "Длительность аудиозаписи в секундах; null — неизвестна."
         artist:
           type: string
           maxLength: 200
