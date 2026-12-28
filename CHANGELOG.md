@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-28
+
+### Added
+
+- Add Preacher entity to OpenAPI contract (#165)
+
+### Maintenance
+
+- Commit only release files in bump-version script
+- Replace pinned ubuntu runs-on with ubuntu-latest
+
 ## [0.25.0] - 2026-12-25
 
 ### Added
@@ -382,6 +393,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VPS deployment script (systemd service, Traefik labels, Docker buildx)
 - Version bump script for package.json and openAPI.yaml
 
+[0.26.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.26.0
 [0.25.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.25.0
 [0.24.7]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.7
 [0.24.6]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-docs/src/tag/v0.24.6
