@@ -1852,6 +1852,15 @@ components:
             - $ref: "#/components/schemas/CoverDto"
             - type: 'null'
           description: "Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена."
+        durationSeconds:
+          type: [integer, 'null']
+          format: int32
+          description: "Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди."
+        preachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreacherEntity"
+          description: Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.
         # Position of this playlist within the section that references it.
         position:
           type: integer
@@ -1869,6 +1878,8 @@ components:
         - description
         - artwork
         - cover
+        - durationSeconds
+        - preachers
         - sections
         - sermons
         - position
