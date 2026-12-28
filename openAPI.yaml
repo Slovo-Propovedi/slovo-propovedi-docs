@@ -1878,6 +1878,7 @@ components:
       properties:
         id:
           type: string
+          format: uuid
           description: UUID v7 проповедника
         name:
           type: string
@@ -1897,6 +1898,7 @@ components:
       properties:
         id:
           type: string
+          format: uuid
           description: UUID v7 проповедника
         name:
           type: string
