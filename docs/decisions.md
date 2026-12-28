@@ -31,7 +31,7 @@
 
 ## Other fixed decisions
 
-- **OpenAPI-версия спецификации:** `openAPI.yaml` объявляет `openapi: 3.0.3`.
+- **OpenAPI-версия спецификации:** `openAPI.yaml` объявляет `openapi: 3.2.0`.
 - **Порт контейнера:** 8080 (nginx, HEALTHCHECK wget на `/`).
 - **CORS:** `Access-Control-Allow-Origin "*"` — разрешить фронтенду/мобильному кодогенератору (Orval) забирать спецификацию; методы ограничены `GET, OPTIONS`.
 - **CSP `connect-src`:** whitelist `'self' http://localhost:3000 <BACKEND_API_HOSTNAME>` (подставляется из обязательного build-arg `BACKEND_API_HOSTNAME` через плейсхолдер `__BACKEND_API_HOSTNAME__` в `nginx.conf` и `openAPI.yaml`).
@@ -47,6 +47,12 @@
 - **buildx resource limits** (memory 1g, cpu-quota 80000).
 - **Security hardening контейнера:** `--cap-drop=ALL`, `--read-only`, tmpfs для /tmp /var/cache/nginx /run, `--memory=64m`, `--user=slovo:slovo` (non-root).
 - **Dev-редактор отделён от прод-образа** (`docker-compose.dev.yml`, порт 127.0.0.1:8081, монтирует `openAPI.yaml` read-write).
+- **Сущность «Проповедник» (`PreacherEntity`) и связь многие-ко-многим с проповедями** через ассоциативную таблицу `sermon_preacher` (`sermon_id` + `preacher_id`) — по образцу связей covers↔sermon и playlists↔sections. Проповедь НЕ хранит проповедника колонкой; `DELETE /preachers/{id}` расвязывает связи, не трогая проповеди.
+- **Поле `artist` в проповедях сохранено** (SermonEntity/CreateSermonDto/UpdateSermonDto) — обратная совместимость клиентов и отображаемое имя; сущность preacher связывается с проповедью по точному совпадению ФИО при миграции данных (Forgejo #165, спека 002).
+- **Встроенные массивы `preachers: PreacherEntity[]`** в sermon-объектах (`SermonEntity`, `PlaylistSermon`) — контракт массив из-за M2M, даже если сейчас почти всегда один элемент. Аватарка проповедника — ссылка на сущность covers: в DTO передаётся `coverId` (uuid, nullable), в ответах — проекция `avatar` = `cover.fileUrl`, `null` — клиентская заглушка.
+- **Серверные агрегаты плейлиста:** `durationSeconds` (integer, nullable — null, если у части проповедей нет длительности) и уникальные `preachers` в `PlaylistEntity`; пересчитываются на сервере при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди. Клиенты не считают агрегаты сами.
+- **Подсказки проповедников — два механизма:** `GET /sermons/distinct-values` дополнен полем `preachers: PreacherHint[]` (id + avatar; строковый `artists` оставлен для обратной совместимости) и `GET /preachers?search=` по ФИО. Связи проповеди с проповедниками передаются опциональным `preacherIds` в CreateSermonDto/UpdateSermonDto (полная синхронизация M2M при передаче).
+- **Новые эндпоинты проповедников** (`/preachers`, `/preachers/{id}`, `/preachers/{id}/sermons`): чтение публичное, мутации — bearer (как у sermons/playlists); пагинация списка проповедей проповедника повторяет `GET /sermons` (keyset take/cursor или оффсетная page/limit).
 
 ## Superseded (отменённые решения)
 

@@ -19,6 +19,8 @@ tags:
     description: Обложки — запись цвета и связей
   - name: Sermons
     description: Управление проповедями
+  - name: Preachers
+    description: Управление проповедниками
   - name: Sections
     description: Управление разделами
   - name: Playlists
@@ -680,6 +682,167 @@ paths:
         - Sermons
       security:
         - bearer: []
+  /preachers:
+    post:
+      operationId: PreacherController_create
+      summary: Создать проповедника
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePreacherDto"
+      responses:
+        "200":
+          description: Проповедник создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreacherEntity"
+      tags:
+        - Preachers
+      security:
+        - bearer: []
+    get:
+      operationId: PreacherController_findAll
+      summary: Получить список проповедников (каталог админки и подсказки)
+      parameters:
+        - name: search
+          required: false
+          in: query
+          description: Поисковый запрос по ФИО проповедника; используется для подсказок при наборе
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: Список проповедников с количеством
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllPreachersResponse"
+      tags:
+        - Preachers
+  /preachers/{id}:
+    get:
+      operationId: PreacherController_findOne
+      summary: Получить проповедника по ID
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Проповедник
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreacherEntity"
+      tags:
+        - Preachers
+    patch:
+      operationId: PreacherController_update
+      summary: Обновить проповедника
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePreacherDto"
+      responses:
+        "200":
+          description: Проповедник обновлён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusPreacherResponse"
+      tags:
+        - Preachers
+      security:
+        - bearer: []
+    delete:
+      operationId: PreacherController_remove
+      summary: Удалить проповедника (связи с проповедями расвязываются)
+      description: "Удаляет проповедника. Связи многие-ко-многим с проповедями (таблица sermon_preacher) расвязываются; поле artist в проповедях не меняется."
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Проповедник удалён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusPreacherResponse"
+      tags:
+        - Preachers
+      security:
+        - bearer: []
+  /preachers/{id}/sermons:
+    get:
+      operationId: PreacherController_findSermons
+      summary: Получить пагинированный список проповедей проповедника
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: take
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          required: false
+          in: query
+          description: "Непрозрачный курсор keyset-пагинации: используйте значение nextCursor из предыдущей страницы (составной курсор: дата добавления + id). Курсоры старого формата (uuid) считаются недействительными и возвращают 400."
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: Номер страницы для оффсетной пагинации; взаимоисключителен с take и cursor (одновременное использование → 400)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+        - name: limit
+          required: false
+          in: query
+          description: Размер страницы; если указан без page, используется первая страница; взаимоисключителен с take и cursor (одновременное использование → 400)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Список проповедей проповедника с количеством; пагинация — как у GET /sermons (keyset take/cursor или оффсетная page/limit)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllSermonsResponse"
+      tags:
+        - Preachers
   /auth/login:
     post:
       operationId: AuthController_signIn
@@ -1709,6 +1872,42 @@ components:
         - sections
         - sermons
         - position
+    PreacherEntity:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: UUID v7 проповедника
+        name:
+          type: string
+          maxLength: 200
+          description: ФИО проповедника
+        avatar:
+          type: [string, 'null']
+          description: "Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку."
+      required:
+        - id
+        - name
+        - avatar
+    PreacherHint:
+      type: object
+      additionalProperties: false
+      description: Подсказка проповедника для автодополнения (аватар для превью в списке)
+      properties:
+        id:
+          type: string
+          description: UUID v7 проповедника
+        name:
+          type: string
+          description: ФИО проповедника
+        avatar:
+          type: [string, 'null']
+          description: "Публичный URL аватарки; null — показывать заглушку."
+      required:
+        - id
+        - name
+        - avatar
     SermonEntity:
       type: object
       additionalProperties: false
@@ -1731,6 +1930,11 @@ components:
           description: "Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна."
         artist:
           type: string
+        preachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreacherEntity"
+          description: Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher
         artwork:
           type: string
         artworkBlurhash:
@@ -1788,6 +1992,7 @@ components:
         - audioUrl
         - youtubeUrl
         - artist
+        - preachers
         - artwork
         - cover
         - book
@@ -1818,6 +2023,11 @@ components:
           description: "Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна."
         artist:
           type: string
+        preachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreacherEntity"
+          description: Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher
         artwork:
           type: string
         artworkBlurhash:
@@ -1883,6 +2093,7 @@ components:
         - audioUrl
         - youtubeUrl
         - artist
+        - preachers
         - artwork
         - cover
         - book
@@ -1911,6 +2122,15 @@ components:
             - $ref: "#/components/schemas/CoverDto"
             - type: 'null'
           description: "Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена."
+        durationSeconds:
+          type: [integer, 'null']
+          format: int32
+          description: "Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди."
+        preachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreacherEntity"
+          description: Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.
         sections:
           type: array
           items:
@@ -1929,6 +2149,8 @@ components:
         - description
         - artwork
         - cover
+        - durationSeconds
+        - preachers
         - sections
         - sermons
         - createdAt
@@ -2203,6 +2425,12 @@ components:
           maxItems: 1000
           items:
             type: string
+        preacherIds:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+          description: "Список uuid проповедников: при передаче сервер полностью синхронизирует связи многие-ко-многим (sermon_preacher); поле опционально — если не передано, связи не меняются."
       required:
         - title
         - description
@@ -2241,9 +2469,15 @@ components:
           type: array
           items:
             type: string
+        preachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreacherHint"
+          description: Уникальные проповедники с id и аватарками — для подсказок с переходом к сущности
       required:
         - artists
         - books
+        - preachers
     UpdateSermonDto:
       type: object
       properties:
@@ -2323,6 +2557,12 @@ components:
           maxItems: 1000
           items:
             type: string
+        preacherIds:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+          description: "Список uuid проповедников: при передаче сервер полностью синхронизирует связи многие-ко-многим (sermon_preacher); поле опционально — если не передано, связи не меняются."
       required:
         - title
         - description
@@ -2334,6 +2574,53 @@ components:
         - book
         - playlistsIds
     StatusSermonResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    CreatePreacherDto:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          description: ФИО проповедника
+        coverId:
+          type: [string, 'null']
+          format: uuid
+          description: "ID обложки-аватара (запись из `/covers`): назначение (`<uuid>`) или отсутствие (`null`). URL аватарки в ответах — проекция cover.fileUrl."
+      required:
+        - name
+    UpdatePreacherDto:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          description: ФИО проповедника
+        coverId:
+          type: [string, 'null']
+          format: uuid
+          description: "ID обложки-аватара (запись из `/covers`): назначение (`<uuid>`) или снятие (`null`). URL аватарки в ответах — проекция cover.fileUrl."
+    AllPreachersResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        preachers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreacherEntity"
+        count:
+          type: number
+      required:
+        - preachers
+        - count
+    StatusPreacherResponse:
       type: object
       additionalProperties: false
       properties:
