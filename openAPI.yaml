@@ -2443,6 +2443,7 @@ components:
           maxItems: 1000
           items:
             type: string
+            format: uuid
           description: "Список uuid проповедников: при передаче сервер полностью синхронизирует связи многие-ко-многим (sermon_preacher); поле опционально — если не передано, связи не меняются."
       required:
         - title
@@ -2575,6 +2576,7 @@ components:
           maxItems: 1000
           items:
             type: string
+            format: uuid
           description: "Список uuid проповедников: при передаче сервер полностью синхронизирует связи многие-ко-многим (sermon_preacher); поле опционально — если не передано, связи не меняются."
       required:
         - title
