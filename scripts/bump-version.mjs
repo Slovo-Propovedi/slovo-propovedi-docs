@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 
 const GREEN = '\x1b[32m'
@@ -54,6 +54,28 @@ if (/^\d+\.\d+\.\d+$/.test(versionArg)) {
 pkg.version = newVersion
 writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
 log('✓ Updated package.json', GREEN)
+
+// 1b. package-lock.json — keep root version fields in sync with package.json so `npm ci`
+// doesn't report a stale lockfile. Only the two root version fields are touched; dependency
+// versions are left alone even when they happen to equal the release version.
+const lockPath = 'package-lock.json'
+const hasLockfile = existsSync(lockPath)
+
+if (hasLockfile) {
+  const lockRaw = readFileSync(lockPath, 'utf-8')
+  const lock = JSON.parse(lockRaw)
+
+  if (lock.version !== undefined) lock.version = newVersion
+  if (lock.packages?.['']?.version !== undefined) lock.packages[''].version = newVersion
+
+  const lockNext = `${JSON.stringify(lock, null, 2)}\n`
+  // Write only on real content change: serialization alone can differ from the raw file
+  // (formatting), which would add noise to the release commit.
+  if (lockNext !== lockRaw) {
+    writeFileSync(lockPath, lockNext)
+    log('✓ Updated package-lock.json', GREEN)
+  }
+}
 
 // 2. openAPI.yaml — info.version (first `version:` field under `info:`, NOT the `openapi:` spec version)
 const openApiPath = 'openAPI.yaml'
@@ -164,8 +186,15 @@ writeFileSync(changelogPath, changelog)
 log('✓ Updated CHANGELOG.md', GREEN)
 
 // --- Git operations ---
-log('\n→ Committing release files (package.json, openAPI.yaml, CHANGELOG.md)...', YELLOW)
-execSync(`git commit -s -m "chore: bump version to ${newVersion}" -- package.json openAPI.yaml CHANGELOG.md`, { cwd: process.cwd() })
+const releaseFiles = ['package.json', 'openAPI.yaml', 'CHANGELOG.md']
+if (hasLockfile) {
+  // Stage explicitly so the pathspec commit resolves even if the lockfile was untracked.
+  releaseFiles.push(lockPath)
+  execSync(`git add ${lockPath}`, { cwd: process.cwd() })
+}
+
+log(`\n→ Committing release files (${releaseFiles.join(', ')})...`, YELLOW)
+execSync(`git commit -s -m "chore: bump version to ${newVersion}" -- ${releaseFiles.join(' ')}`, { cwd: process.cwd() })
 
 log('→ Tagging...', YELLOW)
 execSync(`git tag -a v${newVersion} -m "v${newVersion}"`, { cwd: process.cwd() })

@@ -58,10 +58,10 @@
 ## Версионирование и релизы
 
 - Версия управляется скриптом `npm run bump-version <version|patch|minor|major>` (`scripts/bump-version.mjs`). Он:
-  1. обновляет `package.json` version;
+  1. обновляет `package.json` version (и синхронно `package-lock.json` — оба поля `version` и `packages[""].version`, если lockfile есть; зависимости не трогаются);
   2. обновляет `openAPI.yaml` `info.version`;
   3. генерирует секцию `CHANGELOG.md` из conventional-коммитов с прошлого тега (feat→Added, fix→Fixed, refactor/perf→Changed); если тег `v<текущая версия>` отсутствует (версию подняли без тега), берёт ближайший достижимый тег (`git describe --tags --abbrev=0`) и предупреждает об этом жёлтым сообщением — пустая секция возможна только когда тегов нет вообще;
-  4. коммитит с signoff только три изменённых файла (`package.json`, `openAPI.yaml`, `CHANGELOG.md`) через `git commit -s -- <пути>` — посторонние изменения (unstaged и staged) в релизный коммит не попадают — и создаёт аннотированный тег `v*`.
+  4. коммитит с signoff только изменённые релизные файлы (`package.json`, `package-lock.json` — если существует, `openAPI.yaml`, `CHANGELOG.md`) через `git commit -s -- <пути>` — посторонние изменения (unstaged и staged) в релизный коммит не попадают — и создаёт аннотированный тег `v*`.
 - После bump — `git push --tags origin main`: push тега `v*` запускает Release-workflow (см. [`ci-cd.md`](./ci-cd.md)).
 - **Согласованность версии** (тег = `package.json` = `openAPI.yaml`) проверяется Release-workflow — деплой не уйдёт при расхождении.
 - Release-workflow генерирует Forgejo Release с телом из `CHANGELOG.md`.
